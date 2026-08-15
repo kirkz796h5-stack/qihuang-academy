@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  name       String
+  password   String
+  role       String     @default("USER") // USER | ADMIN
+  createdAt  DateTime   @default(now())
+  purchases  Purchase[]
+  progress   Progress[]
+  comments   Comment[]
+  bookmarks  Bookmark[]
+}
+
+model Course {
+  id            String      @id @default(cuid())
+  title         String
+  titleEn       String?
+  subtitle      String?
+  subtitleEn    String?
+  description   String
+  descriptionEn String?
+  coverImage    String?
+  price         Float       @default(0)
+  originalPrice Float?
+  teacher       String
+  teacherEn     String?
+  teacherBio    String?
+  teacherBioEn  String?
+  category      String      @default("general")
+  tags          String?
+  isPublished   Boolean     @default(true)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  chapters      Chapter[]
+}
+
+model Chapter {
+  id            String   @id @default(cuid())
+  courseId       String
+  course         Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  titleEn       String?
+  description   String?
+  descriptionEn String?
+  videoUrl      String
+  duration      Int      @default(0)
+  isFree        Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Column {
+  id            String    @id @default(cuid())
+  title         String
+  titleEn       String?
+  subtitle      String?
+  subtitleEn    String?
+  description   String
+  descriptionEn String?
+  coverImage    String?
+  price         Float     @default(0)
+  originalPrice Float?
+  author        String
+  authorEn      String?
+  authorBio     String?
+  authorBioEn   String?
+  category      String    @default("general")
+  isPublished   Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  articles      Article[]
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  columnId     String
+  column      Column   @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  title       String
+  titleEn     String?
+  summary     String
+  summaryEn   String?
+  excerpt     String?
+  excerptEn   String?
+  content     String
+  contentEn   String?
+  isFree      Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Purchase {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentType String   // COURSE | COLUMN
+  contentId   String
+  price      Float
+  stripeSessionId String? @unique // Stripe Checkout session, used for webhook idempotency
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, contentType, contentId])
+}
+
+model Progress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterId   String
+  completed   Boolean  @default(false)
+  watchedSeconds Int   @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, chapterId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType String  // COURSE | COLUMN | ARTICLE
+  targetId   String
+  content   String
+  rating    Int      @default(0) // 0-5 stars, 0 means no rating
+  createdAt DateTime @default(now())
+}
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType String   // COURSE | COLUMN | ARTICLE
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, targetType, targetId])
+}

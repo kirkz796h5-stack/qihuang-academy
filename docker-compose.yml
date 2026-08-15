@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    container_name: tcm-site
+    restart: unless-stopped
+    ports:
+      - "3000:3000"          # 建议改为 "127.0.0.1:3000:3000"，仅本机可访问，由 Nginx 对外
+    env_file:
+      - .env                  # 从 .env 读取 STRIPE_SECRET_KEY 等
+    environment:
+      - NODE_ENV=production
+      - SQLITE_PATH=/app/data/dev.db
+      - DATABASE_URL=file:/app/data/dev.db
+    volumes:
+      - ./data:/app/data      # SQLite 数据持久化目录（备份这个目录即可）
